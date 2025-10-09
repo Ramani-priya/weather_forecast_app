@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>Weather Forecast</title>
+    <%= stylesheet_link_tag 'weather', media: 'all' %>
+  </head>
+  <body>
+    <div class="container">
+      <h1>Weather Forecast</h1>
+
+      <form id="weather-form">
+        <%= hidden_field_tag :authenticity_token, form_authenticity_token %>
+
+        <div class="form-row">
+          <label>Area</label>
+          <input type="text" id="area" name="area" placeholder="e.g., Madhapur">
+        </div>
+
+        <div class="form-row">
+          <label>City</label>
+          <input type="text" id="city" name="city" placeholder="e.g., Hyderabad">
+        </div>
+
+        <div class="form-row">
+          <label>Country</label>
+          <input type="text" id="country" name="country" placeholder="e.g., India">
+        </div>
+
+        <div class="form-row">
+          <label>Zip</label>
+          <input type="text" id="zip" name="zip" placeholder="Optional">
+        </div>
+
+        <button type="submit" id="submit-btn">Get Weather</button>
+      </form>
+
+      <div id="error-message" class="error hidden"></div>
+
+      <div id="weather-result" class="weather-card hidden">
+        <p id="temperature"></p>
+        <p id="range"></p>
+        <p id="description"></p>
+        <p id="humidity"></p>
+        <p id="cache-info" class="cache-indicator"></p>
+      </div>
+    </div>
+
+    <script>
+      document.addEventListener("DOMContentLoaded", () => {
+        const form = document.getElementById("weather-form");
+        const result = document.getElementById("weather-result");
+        const error = document.getElementById("error-message");
+        const cacheInfo = document.getElementById("cache-info");
+
+        form.addEventListener("submit", async (e) => {
+          e.preventDefault();
+
+          const area = document.getElementById("area").value.trim();
+          const city = document.getElementById("city").value.trim();
+          const country = document.getElementById("country").value.trim();
+          const zip = document.getElementById("zip").value.trim();
+
+          const address = [area, city, country].filter(Boolean).join(", ");
+          result.classList.add("hidden");
+          error.classList.add("hidden");
+
+          // Read CSRF token from hidden input
+          const csrfToken = form.querySelector('input[name="authenticity_token"]').value;
+
+          try {
+            const response = await fetch("/weather/get_weather", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "X-CSRF-Token": csrfToken
+              },
+              body: JSON.stringify({ address, zip })
+            });
+
+            const data = await response.json();
+
+            if (response.ok) {
+              document.getElementById("temperature").textContent = `Temperature: ${data.temperature}°C (Feels like ${data.feels_like}°C)`;
+              document.getElementById("range").textContent = `High: ${data.temp_max}°C | Low: ${data.temp_min}°C`;
+              document.getElementById("description").textContent = `Condition: ${data.description}`;
+              document.getElementById("humidity").textContent = `Humidity: ${data.humidity}%`;
+
+              if (data.from_cache) {
+                cacheInfo.textContent = "⚡ Data pulled from cache (valid for 30 mins)";
+                cacheInfo.classList.add("cached");
+              } else {
+                cacheInfo.textContent = "✔️ Fresh data (cached for 30 mins)";
+                cacheInfo.classList.remove("cached");
+              }
+
+              result.classList.remove("hidden");
+            } else {
+              error.textContent = data.error || "Unable to fetch weather data.";
+              error.classList.remove("hidden");
+            }
+          } catch (err) {
+            error.textContent = "Something went wrong. Please try again.";
+            error.classList.remove("hidden");
+          }
+        });
+      });
+    </script>
+  </body>
+</html>

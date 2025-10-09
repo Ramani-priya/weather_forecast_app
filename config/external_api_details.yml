@@ -1,0 +1,7 @@
+third_party:
+  weather:
+    api_key:  <%= ENV.fetch("WEATHER_API_KEY", "dummy") %>
+    base_url: https://api.openweathermap.org/data/2.5/weather
+  geocode:
+    api_key:  <%= ENV.fetch("GEOCODE_API_KEY", "cc3a2a31a55e4f838f9710413961f414") %>
+    base_url: https://api.opencagedata.com/geocode/v1/json
